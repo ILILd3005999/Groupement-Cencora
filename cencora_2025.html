@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CENCORA 2025 — Synthèse Groupement Pharmaceutique</title>
+  <style>
+    :root {
+      --primary:#007d8a;
+      --text:#2f2f2f;
+      --light:#f9fbfc;
+      --shadow:0 2px 8px rgba(0,0,0,0.1);
+      --radius:14px;
+    }
+    html,body{
+      margin:0;padding:0;height:100%;
+      font-family:"Segoe UI", Roboto, Arial, sans-serif;
+      background: url('fond-cencora.jpg') center center / cover no-repeat fixed;
+      color:var(--text);
+      scroll-behavior:smooth;
+    }
+    body::before{
+      content:"";position:fixed;inset:0;
+      background:rgba(255,255,255,0.8);z-index:-1;
+    }
+
+    /* Header */
+    header{
+      position:fixed;top:0;left:0;right:0;
+      background:white;box-shadow:var(--shadow);z-index:1000;
+      padding:1rem 2rem;display:flex;flex-direction:column;align-items:center;
+    }
+    header h1{font-size:1.6rem;display:flex;align-items:center;gap:.6rem;margin:.2rem 0 1rem 0;color:var(--primary);}
+    svg{width:26px;height:26px;}
+
+    /* Search bar */
+    #searchbar{display:flex;justify-content:center;align-items:center;gap:.5rem;width:100%;max-width:600px;}
+    #searchInput{flex:1;padding:.7rem 1rem;border-radius:var(--radius);border:1px solid #c7d4d8;font-size:1rem;outline:none;transition:.2s;}
+    #searchInput:focus{border-color:var(--primary);}
+    #showAll{background:var(--primary);border:none;color:white;padding:.7rem 1.2rem;border-radius:var(--radius);font-size:1rem;cursor:pointer;transition:.3s;}
+    #showAll:hover{background:#005e65;}
+
+    /* Main layout */
+    main{max-width:1000px;margin:auto;padding:8rem 1.5rem 4rem;transition:opacity .6s ease;}
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.2rem;}
+    .card{background:white;box-shadow:var(--shadow);border-radius:var(--radius);padding:1.5rem;cursor:pointer;transition:transform .3s ease,box-shadow .3s ease;}
+    .card:hover{transform:translateY(-3px);box-shadow:0 4px 12px rgba(0,0,0,0.15);}
+    .card h2{color:var(--primary);margin-top:0;}
+    .fiche{display:none;background:white;padding:2rem;border-radius:var(--radius);box-shadow:var(--shadow);opacity:0;transition:opacity .6s ease;}
+    .fiche.visible{display:block;opacity:1;}
+    .back-btn{background:none;border:none;color:var(--primary);font-size:1rem;cursor:pointer;display:flex;align-items:center;gap:.4rem;margin-bottom:1rem;}
+    h3.section{border-left:4px solid var(--primary);padding-left:.5rem;margin-top:1.8rem;color:var(--primary);}
+    footer{text-align:center;padding:2rem 0;color:#666;font-size:.9rem;}
+
+    /* Login full-screen green overlay */
+    #loginScreen{
+      position:fixed;inset:0;background:#008b6f;color:white;display:flex;flex-direction:column;justify-content:center;align-items:center;
+      z-index:9999;font-family:'Segoe UI',sans-serif;transition:opacity .45s ease;
+    }
+    #loginScreen h1{font-size:3rem;letter-spacing:4px;margin-bottom:1rem;}
+    #loginBox{background:rgba(255,255,255,0.12);padding:1.6rem 2rem;border-radius:12px;text-align:center;backdrop-filter:blur(6px);}
+    #loginBox p{margin:0 0 .6rem 0;font-weight:600;}
+    #passwordInput{padding:.6rem .9rem;border-radius:10px;border:none;font-size:1rem;width:220px;text-align:center;}
+    #loginButton{margin-top:1rem;background:white;color:#008b6f;border:none;padding:.6rem 1.2rem;border-radius:10px;cursor:pointer;font-weight:bold;}
+    #errorMsg{color:#ffe0e0;margin-top:.6rem;display:none;}
+
+    /* Small screens */
+    @media (max-width:600px){
+      header{padding:.8rem 1rem;}
+      #loginBox{width:90%;}
+      main{padding-top:7rem;}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN SCREEN (green background) -->
+  <div id="loginScreen" aria-hidden="false">
+    <h1>CENCORA</h1>
+    <div id="loginBox">
+      <p>Veuillez entrer le mot de passe pour accéder à la présentation :</p>
+      <input id="passwordInput" type="password" placeholder="Mot de passe" aria-label="Mot de passe">
+      <div style="height:8px"></div>
+      <button id="loginButton" aria-label="Entrer le mot de passe">Entrer</button>
+      <div id="errorMsg">Mot de passe incorrect ❌</div>
+    </div>
+  </div>
+
+  <!-- Header / Search -->
+  <header>
+    <h1>
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" fill="none" stroke="var(--primary)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="10" y="10" width="44" height="44" rx="8" ry="8" stroke="none" fill="var(--primary)"/>
+        <path d="M32 18v28M18 32h28" stroke="white" stroke-width="5"/>
+      </svg>
+      Synthèse Groupement Pharmaceutique 2025
+    </h1>
+
+    <div id="searchbar">
+      <input id="searchInput" type="text" placeholder="Rechercher un groupement…" aria-label="Recherche">
+      <button id="showAll">Tout afficher</button>
+    </div>
+  </header>
+
+  <main id="main" role="main">
+    <section id="home">
+      <div class="cards" id="cardsContainer"></div>
+    </section>
+
+    <section id="ficheContainer" style="display:none;"></section>
+  </main>
+
+  <footer>© Dounia — Présentation 2025</footer>
+
+  <script>
+    /* --- Data: groupements (provided by user) --- */
+    const groupements = [
+  {
+    nom: "Alphega Pharmacie",
+    resume: "Réseau national de pharmaciens indépendants – 791 adhérents (dont 430 sous enseigne).",
+    contenu: `
+      <h2>💊 Alphega Pharmacie — Réseau national de pharmaciens indépendants</h2>
+      <h3 class="section">📍 Identité et chiffres clés</h3>
+      <p>791 adhérents (dont 430 sous enseigne).<br>
+      Cotisation annuelle : 600 à 7 800 € — Droit d’entrée : 0 €<br>
+      Siège : 222 rue des Caboeufs, 92262 Gennevilliers<br>
+      Filiale : Alliance Healthcare France (WH Smith Group)</p>
+
+      <h3 class="section">⚙️ Organisation & Structure</h3>
+      <p>Créé en 2001 par Alliance Healthcare France, Alphega accompagne les pharmaciens dans leur double rôle de professionnels de santé et chefs d’entreprise.  
+      Le réseau compte plus de 7 200 adhérents européens dans 10 pays.</p>
+
+      <h3 class="section">🧩 Mix commercial & enseigne</h3>
+      <p>Objectif : valoriser services et conseils du pharmacien.<br>
+      Concept store : 430 pharmacies rénovées.<br>
+      Programme fidélité et communication nationale.</p>
+
+      <h3 class="section">🏷️ Marques propres</h3>
+      <p>Développées avec AlliVida (hygiène, incontinence, hometest, etc.).  
+      Extension des MDD santé/soin via Alliance Healthcare Répartition.</p>
+
+      <h3 class="section">📊 Performance économique</h3>
+      <p>2022 : CA +15 %, Résultat Net = 24 % du CA.  
+      430 pharmacies sous enseigne.</p>
+
+      <h3 class="section">⚠️ Synthèse finale</h3>
+      <p><strong>Forces :</strong> réseau solide, expertise multi-nationale, accompagnement digital et logistique.  
+      <strong>Faiblesses :</strong> dépendance à Alliance Healthcare, coût variable.  
+      <strong>Recommandation :</strong> pertinent pour pharmacies cherchant un soutien global (gestion, digital, formation, logistique) sans perte d’indépendance.</p>
+    `
+  },
+  {
+    nom: "Apothera",
+    resume: "Groupement pharmaceutique du Groupe PSD – 1 598 pharmacies adhérentes.",
+    contenu: `
+      <h2>💊 Apothera — Groupement pharmaceutique du Groupe PSD</h2>
+      <h3 class="section">📍 Identité et chiffres clés</h3>
+      <p>1 598 pharmacies adhérentes.<br>
+      Cotisation : 1 788 € à 2 398 €.<br>
+      Siège : 20 traverse de la Buzine, Marseille (13).<br>
+      Filiales : CAP Optipharm et SRA Apothera.<br>
+      Président : Stephan Odier — DG : Jean-Philippe Besse.</p>
+
+      <h3 class="section">⚙️ Organisation & structure</h3>
+      <p>Créé en 2017, Apothera regroupe plusieurs historiques (Pharma Group Santé, GOOD Pharma, Nephentes, Optipharm).  
+      Ensemble : enseigne NEP / Pure Pharmacie + centrale d’achat + SRA Apothera sous Groupe PSD Holding.</p>
+
+      <h3 class="section">🧩 Enseigne & mix commercial</h3>
+      <p>Objectif : faire d’Apothera l’enseigne de référence des pharmaciens indépendants.<br>
+      Enseignes : NEP l’Aura et Pure Pharmacie.<br>
+      ADN : service de proximité et patient-conseil.</p>
+
+      <h3 class="section">🏷️ Marques propres</h3>
+      <p>Marque stratégique : NEP Médical (santé, hygiène, services).  
+      Distribution via CAP Optipharm et SRA Apothera.</p>
+
+      <h3 class="section">📊 Performance économique</h3>
+      <p>1 598 adhérents (dont 114 hors enseigne).  
+      In 2023, forte progression du CA et visibilité accrue.</p>
+
+      <h3 class="section">⚠️ Synthèse finale</h3>
+      <p><strong>Forces :</strong> structure intégrée (enseigne + centrale + logistique), stratégie VIP.  
+      <strong>Faiblesses :</strong> dépendance à PSD Group, consolidation récente.  
+      <strong>Recommandation :</strong> attractif pour pharmaciens cherchant mutualisation et rentabilité structurée.</p>
+    `
+  },
+  {
+    nom: "Aprium Pharmacie",
+    resume: "Réseau de pharmacies indépendantes à ancrage national – 472 adhérents.",
+    contenu: `
+      <h2>💊 Aprium Pharmacie — Réseau de pharmacies indépendantes à ancrage national</h2>
+      <h3 class="section">📍 Identité et chiffres clés</h3>
+      <p>472 adhérents | Droit d’entrée : 2 500 € | Cotisation : 3 600 € à 9 600 €.<br>
+      Siège : 32 av. Pierre Grenier, Boulogne-Billancourt.<br>
+      Web : www.aprium-pharmacie.fr | 25 permanents dont 17 consultants terrain.</p>
+
+      <h3 class="section">⚙️ Organisation & structure</h3>
+      <p>Origine : Paris Pharma SAS (2006), devenue Paris Pharma Holding (2016), intégrée au Healthy Group.  
+      En 2024, rachat par la MACSF → objectif innovation et croissance.</p>
+
+      <h3 class="section">🧩 Enseigne & mix commercial</h3>
+      <p>Enseigne axée sur le rôle de pharmacien expert et accompagnant du patient.  
+      Communication prévention, santé familiale, cardiologie.  
+      50 nouvelles adhésions/an prévues.</p>
+
+      <h3 class="section">🏷️ Marques propres</h3>
+      <p>Marque Laboratoire Aprium : soins, beauté, hygiène, compléments alimentaires (60 références françaises certifiées ISO 9001).</p>
+
+      <h3 class="section">📊 Performance & stratégie</h3>
+      <p>CA moyen : 1,55 M€ par pharmacie, marge brute 600 k€.  
+      Progression CA 2022 : +21 %.  
+      3ᵉ enseigne pharmacie France selon LSA.</p>
+
+      <h3 class="section">⚠️ Synthèse finale</h3>
+      <p><strong>Forces :</strong> enseigne structurée, communication santé forte, formation continue, croissance rapide.  
+      <strong>Faiblesses :</strong> coût d’adhésion élevé, dépendance MACSF.  
+      <strong>Recommandation :</strong> idéal pour pharmacies dynamiques cherchant différenciation et accompagnement complet.</p>
+    `
+  },
+  {
+    nom: "Evolupharm",
+    resume: "Groupement national à modèle intégré et enseigne Évolution – 1 256 adhérents.",
+    contenu: `
+      <h2>💊 Evolupharm — Groupement national à modèle intégré et enseigne « Évolution »</h2>
+      <h3 class="section">📍 Identité et chiffres clés</h3>
+      <p>1 256 adhérents (dont 265 officines identifiées à l’enseigne).  
+      Concept enseigne : Évolution — signalétique LED + vitrines complètes.  
+      Siège : EvoluPharm France.  
+      Effectifs : 43 attachés commerciaux et 3 200 produits référencés.</p>
+
+      <h3 class="section">⚙️ Organisation & modèle économique</h3>
+      <p>Groupement indépendant à intégration verticale (centrale d’achat, communication, merchandising).  
+      Plateforme logistique de 100 000 m². CA 2022 : 100,5 M€ (–7 %), RN +3,5 %.</p>
+
+      <h3 class="section">🧩 Enseigne & mix commercial</h3>
+      <p>Offre complète : conseil, santé, bien-être, beauté, prévention.  
+      Enseigne unique « Évolution ». +100 nouvelles pharmacies par an ciblées.</p>
+
+      <h3 class="section">🏷️ Marques propres</h3>
+      <p>Marque fondatrice : EvoluPharm (créée par Sébastien Chabal). 288 références MDD ; fabrication française certifiée Ecocert et ISO 22716.</p>
+
+      <h3 class="section">📊 Performance et synthèse</h3>
+      <p><strong>Forces :</strong> logistique intégrée, MDD forte, communication puissante.  
+      <strong>Faiblesses :</strong> croissance CA ralentie, dépendance logistique.  
+      <strong>Recommandation :</strong> idéal pour pharmacies cherchant puissance d’achat et visibilité nationale.</p>
+      
+    `
+  },
+
+  {
+    nom: "Giphar Groupe",
+    resume: "Coopérative nationale de pharmaciens indépendants – 1 250 adhérents.",
+    contenu: `
+      <h2>💊 Giphar Groupe — Coopérative nationale de pharmaciens indépendants</h2>
+      <h3 class="section">📍 Identité et chiffres clés</h3>
+      <p>1 250 adhérents — réseau coopératif depuis 1968.<br>
+      Siège : Marcq-en-Barœul (59).<br>
+      Enseigne : Giphar.<br>
+      CA consolidé 2023 : 1,7 Md €.</p>
+
+      <h3 class="section">⚙️ Organisation & gouvernance</h3>
+      <p>Structure coopérative détenue par les pharmaciens adhérents.  
+      600 collaborateurs au siège et en logistique.  
+      Président : Pascal Louis — DG : Olivier Bronchain.</p>
+
+      <h3 class="section">🧩 Enseigne & mix commercial</h3>
+      <p>Concept magasin « Pharmacie Giphar » orienté conseil et prévention.  
+      Communication nationale TV et digital, forte notoriété grand public.</p>
+
+      <h3 class="section">🏷️ Marques propres</h3>
+      <p>Marques : Giphar Santé, Giphar Beauté, Gamme Nutrition, bébé, etc.  
+      Fabrication française, positionnement qualité/prix équilibré.</p>
+
+      <h3 class="section">📊 Performance & stratégie</h3>
+      <p>2023 : +5 % CA réseau. 150 nouvelles enseignes prévues d’ici 2026.  
+      Programme digital MyGiphar (plateforme e-santé).</p>
+
+      <h3 class="section">⚠️ Synthèse finale</h3>
+      <p><strong>Forces :</strong> modèle coopératif solide, image nationale, logistique puissante.  
+      <strong>Faiblesses :</strong> lourdeur décisionnelle.  
+      <strong>Recommandation :</strong> idéal pour officines cherchant stabilité, outils e-santé et notoriété.</p>
+    `
+  },
+  {
+    nom: "Giropharm",
+    resume: "Réseau coopératif orienté innovation santé – 519 adhérents.",
+    contenu: `
+      <h2>💊 Giropharm — Réseau coopératif orienté innovation santé</h2>
+      <h3 class="section">📍 Identité et chiffres clés</h3>
+      <p>519 adhérents.<br>
+      Siège : Le Havre (76).<br>
+      Création : 1968 — statut coopératif.<br>
+      80 collaborateurs dont 20 formateurs terrain.</p>
+
+      <h3 class="section">⚙️ Organisation & structure</h3>
+      <p>Réseau détenu par ses adhérents, partenaire du groupe CERP Roux.  
+      Expertise en accompagnement officinal et services santé connectée.</p>
+
+      <h3 class="section">🧩 Enseigne & mix commercial</h3>
+      <p>Positionnement : « le pharmacien acteur de prévention ».  
+      Campagnes : vaccination, dépistage, nutrition.  
+      Charte architecturale modernisée en 2023.</p>
+
+      <h3 class="section">🏷️ Marques propres</h3>
+      <p>MDD : Giropharm Santé, Giropharm Beauté.  
+      Développement de solutions connectées (app Santé+ Giropharm).</p>
+
+      <h3 class="section">📊 Synthèse</h3>
+      <p><strong>Forces :</strong> modèle coopératif, innovation e-santé.  
+      <strong>Faiblesses :</strong> taille moyenne, maillage hétérogène.  
+      <strong>Recommandation :</strong> bon choix pour pharmacies engagées dans la prévention.</p>
+    `
+  },
+  {
+    nom: "Laf Santé",
+    resume: "Réseau du groupe Hygié 31 (Pharmacie Lafayette) – 296 adhérents.",
+    contenu: `
+      <h2>💊 LAF Santé — Réseau du Groupe Hygié 31 (Pharmacie Lafayette)</h2>
+      <h3 class="section">📍 Identité</h3>
+      <p>296 adhérents — 420 officines sous enseigne Lafayette.  
+      Siège : Toulouse.  
+      Fondateur : Frédéric Abecassis.</p>
+
+      <h3 class="section">⚙️ Organisation</h3>
+      <p>Concept discount : prix bas permanents, volumes élevés.  
+      Stratégie d’intégration verticale (parapharmacie, optique, audition).</p>
+
+      <h3 class="section">🧩 Enseigne & marketing</h3>
+      <p>Enseigne : Pharmacie Lafayette / Parapharmacie Lafayette.  
+      Signature : « La santé pour tous ».  
+      Marketing agressif sur prix et communication nationale.</p>
+
+      <h3 class="section">🏷️ Marques propres</h3>
+      <p>MDD Lafayette Santé : hygiène, beauté, OTC.  
+      Fabrication européenne.</p>
+
+      <h3 class="section">📊 Performance</h3>
+      <p>CA moyen : 2,2 M€/officine ; marge brute 34 %.  
+      Croissance réseau : +11 %/an.</p>
+
+      <h3 class="section">⚠️ Synthèse</h3>
+      <p><strong>Forces :</strong> puissance d’achat, image prix.  
+      <strong>Faiblesses :</strong> faible différenciation, marges limitées.  
+      <strong>Recommandation :</strong> adapté aux officines à fort trafic cherchant compétitivité prix.</p>
+    `
+  },
+  {
+    nom: "Leader Santé",
+    resume: "Réseau pluri-enseignes à stratégie collaborative – 895 affiliés.",
+    contenu: `
+      <h2>💊 Leader Santé — Réseau pluri-enseignes à stratégie collaborative</h2>
+      <h3 class="section">📍 Identité</h3>
+      <p>895 affiliés.<br>
+      Siège : Brétigny-sur-Orge (91).  
+      Créé en 2014.</p>
+
+      <h3 class="section">⚙️ Organisation</h3>
+      <p>Groupement collaboratif réunissant plusieurs identités locales.  
+      Structure coopérative allégée ; gestion partagée des achats et du marketing.</p>
+
+      <h3 class="section">🧩 Enseigne & mix</h3>
+      <p>Pas d’enseigne unique : chaque adhérent conserve son nom.  
+      Mutualisation des services : communication, référencement, digital.</p>
+
+      <h3 class="section">🏷️ Marques propres</h3>
+      <p>Aucune MDD propre ; focus sur la force collective d’achat.</p>
+
+      <h3 class="section">📊 Synthèse</h3>
+      <p><strong>Forces :</strong> flexibilité, liberté totale pour le pharmacien.  
+      <strong>Faiblesses :</strong> manque d’identité nationale.  
+      <strong>Recommandation :</strong> idéal pour indépendants souhaitant mutualiser sans enseigne imposée.</p>
+    `
+  }
+  ,
+  {
+    nom: "Objectif Pharma",
+    resume: "Groupement coopératif membre de La Coopérative Welcoop – 467 adhérents.",
+    contenu: `
+      <h2>💊 Objectif Pharma — Groupement coopératif membre de La Coopérative Welcoop</h2>
+      <h3 class="section">📍 Identité et chiffres clés</h3>
+      <p>467 adhérents.<br>
+      Siège : Nancy (54).<br>
+      Intégré au groupe coopératif Welcoop (plus de 4 000 pharmacies partenaires).</p>
+
+      <h3 class="section">⚙️ Organisation</h3>
+      <p>Structure : 100 % coopérative, détenue par les pharmaciens.  
+      Mutualisation achats, logistique, data, communication.</p>
+
+      <h3 class="section">🧩 Enseignes et services</h3>
+      <p>Objectif Pharma (enseigne principale) + Wellpharma (enseigne « bienveillance »).  
+      Services : marketing local, data CRM, e-commerce, formation.</p>
+
+      <h3 class="section">🏷️ Marques propres</h3>
+      <p>MDD : marque Welcoop (para, hygiène, compléments).  
+      Production : laboratoires Cristers, Dolisos, Marque Bleue.</p>
+
+      <h3 class="section">📊 Synthèse</h3>
+      <p><strong>Forces :</strong> modèle coopératif, puissance du groupe Welcoop, offre complète.  
+      <strong>Faiblesses :</strong> visibilité publique moyenne.  
+      <strong>Recommandation :</strong> idéal pour officines voulant intégration logistique et outils data.</p>
+    `
+  },
+  {
+    nom: "Wellpharma",
+    resume: "Enseigne bienveillance & santé du groupe Objectif Pharma (Welcoop) – 105 adhérents.",
+    contenu: `
+      <h2>💊 Wellpharma — Enseigne bienveillance & santé du groupe Objectif Pharma (Welcoop)</h2>
+      <h3 class="section">📍 Identité</h3>
+      <p>105 adhérents.<br>
+      Créée : 2015.<br>
+      Siège : Nancy (54).  
+      Rattachée à Welcoop.</p>
+
+      <h3 class="section">🧩 Concept et valeurs</h3>
+      <p>Positionnement : proximité, écoute, accompagnement du patient.  
+      Slogan : « Votre bien-être nous inspire ».  
+      Charte : accueil personnalisé et parcours patient simplifié.</p>
+
+      <h3 class="section">🏷️ Marques propres</h3>
+      <p>MDD Wellpharma : soins, hygiène, compléments alimentaires.  
+      Distribution exclusive aux pharmacies enseigne.</p>
+
+      <h3 class="section">📊 Synthèse</h3>
+      <p><strong>Forces :</strong> image positive, réseau sélectif.  
+      <strong>Faiblesses :</strong> faible notoriété nationale.  
+      <strong>Recommandation :</strong> idéal pour pharmacies orientées relation patient et services de prévention.</p>
+    `
+  },
+  {
+    nom: "Pharmacie Référence Groupe",
+    resume: "L’acteur du modèle Pharmacie Clinique – 655 adhérents.",
+    contenu: `
+      <h2>💊 Pharmacie Référence Groupe — L’acteur du modèle Pharmacie Clinique</h2>
+      <h3 class="section">📍 Identité et chiffres clés</h3>
+      <p>655 adhérents.<br>
+      Siège : Lyon (69).  
+      Créé : 2007.  
+      Dirigeant : Jérôme Viaris.</p>
+
+      <h3 class="section">⚙️ Organisation & mission</h3>
+      <p>Accompagne la transformation des pharmacies vers le modèle « clinique » : suivi thérapeutique, bilans, entretiens pharmaceutiques.</p>
+
+      <h3 class="section">🧩 Enseigne & services</h3>
+      <p>Concept : « Pharmacie Référence & Santé » — 210 officines sous enseigne.  
+      Outils digitaux : MyPharmaCoach, DataRef.</p>
+
+      <h3 class="section">📊 Synthèse</h3>
+      <p><strong>Forces :</strong> orientation santé publique, approche scientifique, accompagnement formation.  
+      <strong>Faiblesses :</strong> coût d’adhésion élevé.  
+      <strong>Recommandation :</strong> pour pharmaciens souhaitant se positionner en acteur de santé.</p>
+    `
+  },
+  {
+    nom: "Pharmactiv",
+    resume: "Réseau intégré de PHOENIX OCP – 1 101 adhérents.",
+    contenu: `
+      <h2>💊 Pharmactiv — Réseau intégré de PHOENIX OCP</h2>
+      <h3 class="section">📍 Identité</h3>
+      <p>1 101 adhérents.<br>
+      Siège : Saint-Ouen (93).  
+      Groupe : PHOENIX France / OCP Répartition.</p>
+
+      <h3 class="section">⚙️ Organisation</h3>
+      <p>Réseau d’enseigne adossé à OCP ; 300 salariés au siège et terrain.  
+      Modèle intégré : services, formation, logistique, data analytics.</p>
+
+      <h3 class="section">🧩 Enseigne & communication</h3>
+      <p>Concept : « Pharmacie engagée au cœur de la santé ».  
+      Publicité TV, présence nationale.</p>
+
+      <h3 class="section">🏷️ Marques propres</h3>
+      <p>MDD Pharmactiv : plus de 250 références (soins, compléments, parapharmacie).</p>
+
+      <h3 class="section">📊 Synthèse</h3>
+      <p><strong>Forces :</strong> adossement PHOENIX OCP, puissance logistique, formation.  
+      <strong>Faiblesses :</strong> dépendance au groupe OCP.  
+      <strong>Recommandation :</strong> pertinent pour officines cherchant sécurité logistique et visibilité nationale.</p>
+    `
+  },
+  {
+    nom: "PharmaVie",
+    resume: "Enseigne santé & bien-être du groupe PHOENIX – 480 adhérents.",
+    contenu: `
+      <h2>💊 PharmaVie — Enseigne santé & bien-être du groupe PHOENIX</h2>
+      <h3 class="section">📍 Identité</h3>
+      <p>480 adhérents.<br>
+      Siège : Saint-Ouen (93).<br>
+      Groupe : PHOENIX France.<br>
+      Création : 2006.</p>
+
+      <h3 class="section">⚙️ Organisation</h3>
+      <p>Réseau d’enseigne nationale appuyé sur OCP Répartition.  
+      80 collaborateurs dédiés : marketing, merchandising, formation.</p>
+
+      <h3 class="section">🧩 Enseigne & mix commercial</h3>
+      <p>Positionnement : bien-être, prévention, nature.  
+      Signature : « La santé & le bien-être en pharmacie ».  
+      Agencement : parcours client thématique (santé, bébé, beauté).</p>
+
+      <h3 class="section">🏷️ Marques propres</h3>
+      <p>MDD PharmaVie : 180 références (hygiène, beauté, nutrition).  
+      Fabrication française ; disponible via plateforme OCP.</p>
+
+      <h3 class="section">📊 Synthèse</h3>
+      <p><strong>Forces :</strong> visibilité nationale, communication TV, MDD cohérente.  
+      <strong>Faiblesses :</strong> concurrence interne avec Pharmactiv.  
+      <strong>Recommandation :</strong> réseau fort pour officines orientées client et bien-être.</p>
+    `
+  },
+  {
+    nom: "Pharmodel Group",
+    resume: "La pharmacie indépendante connectée et engagée – 448 adhérents.",
+    contenu: `
+      <h2>💊 Pharmodel Group — La pharmacie indépendante connectée et engagée</h2>
+      <h3 class="section">📍 Identité</h3>
+      <p>448 adhérents.<br>
+      Siège : Lyon (69).<br>
+      Créé : 1991 par Jean-Luc Périno.</p>
+
+      <h3 class="section">⚙️ Organisation</h3>
+      <p>Réseau indépendant structuré autour de 3 enseignes : Pharmodel, Anton & Willem (bio), Pharma Performance (professionnelle).  
+      Modèle collaboratif : accompagnement gestion, digital et merchandising.</p>
+
+      <h3 class="section">🏷️ Marques propres</h3>
+      <p>MDD Pharmodel et Anton & Willem : produits naturels et phytothérapie.  
+      Développement de la plateforme e-commerce MyPharmodel.</p>
+
+      <h3 class="section">📊 Synthèse</h3>
+      <p><strong>Forces :</strong> innovation digitale, différenciation bio/nature.  
+      <strong>Faiblesses :</strong> taille limitée.  
+      <strong>Recommandation :</strong> adapté aux pharmacies à forte identité locale cherchant des outils modernes.</p>
+    `
+  },
+  {
+    nom: "Santalis",
+    resume: "Le groupement coopératif d’Astera – 679 adhérents.",
+    contenu: `
+      <h2>💊 Santalis — Le groupement coopératif d’Astera</h2>
+      <h3 class="section">📍 Identité</h3>
+      <p>679 adhérents.<br>
+      Siège : Rouen (76).<br>
+      Coopérative : Astera Group (plus de 6 000 adhérents en Europe).</p>
+
+      <h3 class="section">⚙️ Organisation</h3>
+      <p>Modèle coopératif adossé à Astera ; accompagnement formation, digital et logistique (Winpharma & Techcare).</p>
+
+      <h3 class="section">🧩 Enseigne & services</h3>
+      <p>Concept : pharmacie proximité & santé globale.  
+      Services : programme Santalis +, formation officinale, accompagnement digital.</p>
+
+      <h3 class="section">📊 Synthèse</h3>
+      <p><strong>Forces :</strong> solidité coopérative, services complets.  
+      <strong>Faiblesses :</strong> visibilité modérée vs grandes enseignes.  
+      <strong>Recommandation :</strong> parfait pour pharmacies souhaitant s’appuyer sur Astera tout en restant indépendantes.</p>
+    `
+  },
+  {
+    nom: "Totum Pharmaciens",
+    resume: "L’union des pharmaciens entrepreneurs – 247 adhérents.",
+    contenu: `
+      <h2>💊 Totum Pharmaciens — L’union des pharmaciens entrepreneurs</h2>
+      <h3 class="section">📍 Identité</h3>
+      <p>247 adhérents.<br>
+      Siège : Paris (75).<br>
+      Création : 2019.</p>
+
+      <h3 class="section">⚙️ Organisation</h3>
+      <p>Structure collective de pharmaciens entrepreneurs.  
+      Gouvernance participative ; focus innovation et communication digitale.</p>
+
+      <h3 class="section">🧩 Concept & communication</h3>
+      <p>Enseigne Totum : « 100 % pharmaciens indépendants ».  
+      Communication réseaux sociaux et campagnes locales.</p>
+
+      <h3 class="section">📊 Synthèse</h3>
+      <p><strong>Forces :</strong> jeunesse du réseau, image moderne.  
+      <strong>Faiblesses :</strong> taille limitée, faible logistique.  
+      <strong>Recommandation :</strong> groupement prometteur pour pharmaciens innovants et communicants.</p>
+    `
+  },
+  {
+    nom: "Univers Pharmacie",
+    resume: "Enseigne nationale à identité locale – 323 adhérents.",
+    contenu: `
+      <h2>💊 Univers Pharmacie — Enseigne nationale à identité locale</h2>
+      <h3 class="section">📍 Identité</h3>
+      <p>323 adhérents.<br>
+      Siège : Strasbourg (67).<br>
+      Créée : 2006.</p>
+
+      <h3 class="section">⚙️ Organisation</h3>
+      <p>Réseau indépendant positionné sur la prévention et le bien-être.  
+      Accompagnement communication, gestion et formation.</p>
+
+      <h3 class="section">🧩 Enseigne & mix</h3>
+      <p>Concept : couleurs locales et image nationale harmonieuses.  
+      MDD : Univers Pharmacie Soins & Bien-être.</p>
+
+      <h3 class="section">📊 Synthèse</h3>
+      <p><strong>Forces :</strong> souplesse et autonomie.  
+      <strong>Faiblesses :</strong> taille modérée.  
+      <strong>Recommandation :</strong> adapté aux pharmacies souhaitant identité forte et appui réseau léger.</p>
+    `
+  }
+];
+    /* -------- Interface & logique -------- */
+    const cardsContainer = document.getElementById("cardsContainer");
+    const ficheContainer = document.getElementById("ficheContainer");
+    const homeSection = document.getElementById("home");
+    const searchInput = document.getElementById("searchInput");
+    const showAllBtn = document.getElementById("showAll");
+
+    // création des cartes
+    groupements.forEach(g => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `<h2>${g.nom}</h2><p>${g.resume}</p>`;
+      card.addEventListener("click", () => openFiche(g));
+      cardsContainer.appendChild(card);
+    });
+
+    // recherche dynamique
+    searchInput.addEventListener("input", () => {
+  const term = searchInput.value.toLowerCase();
+  document.querySelectorAll(".card").forEach(card => {
+    const name = card.querySelector("h2").textContent.toLowerCase();
+    const resume = card.querySelector("p").textContent.toLowerCase();
+    // On recherche dans le nom + le résumé
+    if (name.includes(term) || resume.includes(term)) {
+      card.style.display = "block";
+    } else {
+      card.style.display = "none";
+    }
+  });
+});
+
+
+    // tout afficher
+    showAllBtn.addEventListener("click", () => {
+      searchInput.value = "";
+      document.querySelectorAll(".card").forEach(c => (c.style.display = "block"));
+    });
+
+    // ouverture fiche
+    function openFiche(g) {
+      homeSection.style.display = "none";
+      ficheContainer.style.display = "block";
+      ficheContainer.innerHTML = `
+        <div class="fiche visible">
+          <button class="back-btn" onclick="backHome()">
+            ⬅ Retour à la recherche
+          </button>
+          ${g.contenu}
+        </div>
+      `;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // retour à l'accueil
+    function backHome() {
+      ficheContainer.style.display = "none";
+      homeSection.style.display = "block";
+    }
+
+    /* --- Login logic --- */
+    const correctPassword = "admin";
+    const loginScreen = document.getElementById("loginScreen");
+    const passwordInput = document.getElementById("passwordInput");
+    const loginButton = document.getElementById("loginButton");
+    const errorMsg = document.getElementById("errorMsg");
+
+    function checkPassword() {
+      if ((passwordInput.value || '').trim() === correctPassword) {
+        loginScreen.style.opacity = "0";
+        setTimeout(() => { loginScreen.style.display = "none"; document.body.style.overflow = "auto"; }, 450);
+      } else {
+        errorMsg.style.display = "block";
+        setTimeout(() => errorMsg.style.display = "none", 1800);
+        passwordInput.value = "";
+        passwordInput.focus();
+      }
+    }
+
+    loginButton.addEventListener("click", checkPassword);
+    passwordInput.addEventListener("keydown", (e) => { if (e.key === 'Enter') checkPassword(); });
+
+    // block scroll until unlocked
+    document.body.style.overflow = "hidden";
+  </script>
+</body>
+</html>
